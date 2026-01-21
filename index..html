@@ -1,0 +1,763 @@
+<html><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Build the Dialogue! – Speaking Practice (A2–B2)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background-color: #f9f9f9;
+            font-family: sans-serif;
+            font-size: 18px;
+            line-height: 1.6;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+        select, button {
+            padding: 10px 15px;
+            font-size: 18px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background-color: white;
+        }
+        button {
+            background-color: #e0e0e0;
+            cursor: pointer;
+            min-width: 150px;
+        }
+        button:hover {
+            background-color: #d0d0d0;
+        }
+        .prompt {
+            background-color: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            font-style: italic;
+        }
+        .cards-container, .drop-zone {
+            margin-bottom: 20px;
+        }
+        .cards-title, .drop-title {
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        .cards {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background-color: white;
+            padding: 12px;
+            border-radius: 6px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            cursor: grab;
+            user-select: none;
+            min-width: 200px;
+        }
+        .card.dragging {
+            opacity: 0.5;
+        }
+        .drop-zone {
+            min-height: 100px;
+            background-color: white;
+            border: 2px dashed #ccc;
+            border-radius: 6px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .drop-zone.empty::before {
+            content: "Put the dialogue in order here";
+            color: #999;
+            font-style: italic;
+            align-self: center;
+        }
+        .drop-card {
+            background-color: white;
+            padding: 12px;
+            border-radius: 6px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            cursor: move;
+            user-select: none;
+        }
+        .feedback {
+            text-align: center;
+            margin-top: 15px;
+            font-weight: bold;
+            min-height: 24px;
+        }
+        .correct {
+            color: #4CAF50;
+        }
+        .incorrect {
+            color: #f44336;
+        }
+        .level-a2 .card, .level-a2 .drop-card {
+            border-left: 4px solid #4CAF50;
+        }
+        .level-b1 .card, .level-b1 .drop-card {
+            border-left: 4px solid #2196F3;
+        }
+        .level-b2 .card, .level-b2 .drop-card {
+            border-left: 4px solid #FF9800;
+        }
+        @media (max-width: 600px) {
+            .cards {
+                flex-direction: column;
+            }
+            .card, .drop-card {
+                min-width: auto;
+            }
+        }
+    </style>
+<style>.main {	position:fixed;	bottom:10px;	left:50%;	transform:translateX(-50%);	background-color:#008000;	padding:10px;	border-radius:5px;	color:white;}#closeButton {	position:absolute;	top:-20px;	right:-20px;	cursor:pointer;	color:green;}#closeButton::after {	content:'\2716'; /* Код символа ✖ */}</style></head>
+<body>
+    <div class="container">
+        <h1>Build the Dialogue! – Speaking Practice (A2–B2)</h1>
+        <div class="controls">
+            <select id="levelSelect">
+                <option value="A2">A2</option>
+                <option value="B1">B1</option>
+                <option value="B2">B2</option>
+            </select>
+            <select id="topicSelect">
+                <option value="Daily Routine">Daily Routine</option>
+                <option value="Travel">Travel</option>
+                <option value="Hobbies">Hobbies</option>
+                <option value="Technology">Technology</option>
+                <option value="School Life">School Life</option>
+            </select>
+            <button id="startBtn">Start Challenge</button>
+        </div>
+        <div id="prompt" class="prompt" style="display: none;"></div>
+        <div id="cardsContainer" class="cards-container" style="display: none;">
+            <div class="cards-title">Jumbled Dialogue Lines:</div>
+            <div id="cards" class="cards"></div>
+        </div>
+        <div id="dropZone" class="drop-zone empty" style="display: none;"></div>
+        <div class="controls" style="justify-content: center;">
+            <button id="checkBtn" style="display: none;">Check Answer</button>
+            <button id="newBtn" style="display: none;">New Dialogue</button>
+        </div>
+        <div id="feedback" class="feedback"></div>
+    </div>
+
+    <script>
+        // Dialogues data
+        const dialogues = {
+            A2: {
+                "Daily Routine": [
+                    {
+                        prompt: "You're talking to a friend about your morning routine.",
+                        lines: [
+                            "Hi! How are you?",
+                            "I get up at 7 a.m.",
+                            "Then I have breakfast and brush my teeth.",
+                            "After that, I go to work."
+                        ]
+                    },
+                    {
+                        prompt: "You're asking a classmate about their weekend.",
+                        lines: [
+                            "Did you have a good weekend?",
+                            "Yes, I did! I went to the park.",
+                            "That sounds nice!",
+                            "What did you do there?"
+                        ]
+                    }
+                ],
+                "Travel": [
+                    {
+                        prompt: "You're asking for directions to the train station.",
+                        lines: [
+                            "Excuse me, where is the train station?",
+                            "Go straight and turn left at the bank.",
+                            "Thank you very much!",
+                            "You're welcome!"
+                        ]
+                    },
+                    {
+                        prompt: "You're checking into a hotel.",
+                        lines: [
+                            "Hello, I have a reservation.",
+                            "What's your name, please?",
+                            "My name is Anna Smith.",
+                            "Here is your key. Room 205."
+                        ]
+                    }
+                ],
+                "Hobbies": [
+                    {
+                        prompt: "You're talking to a new friend about hobbies.",
+                        lines: [
+                            "What do you like to do in your free time?",
+                            "I like reading books and watching movies.",
+                            "Me too! What kind of books do you like?",
+                            "I enjoy mystery novels."
+                        ]
+                    },
+                    {
+                        prompt: "You're inviting a friend to play soccer.",
+                        lines: [
+                            "Do you want to play soccer this weekend?",
+                            "Yes, that sounds fun!",
+                            "Great! Let's meet at the park on Saturday.",
+                            "What time should we meet?"
+                        ]
+                    }
+                ],
+                "Technology": [
+                    {
+                        prompt: "You're having trouble with your computer.",
+                        lines: [
+                            "My computer isn't working.",
+                            "What's the problem?",
+                            "It won't turn on.",
+                            "Have you checked the power cable?"
+                        ]
+                    },
+                    {
+                        prompt: "You're asking a friend about their new phone.",
+                        lines: [
+                            "I got a new phone yesterday!",
+                            "Wow! What model is it?",
+                            "It's the latest smartphone from TechCo.",
+                            "How do you like it?"
+                        ]
+                    }
+                ],
+                "School Life": [
+                    {
+                        prompt: "You're asking a classmate about homework.",
+                        lines: [
+                            "Did you finish the math homework?",
+                            "Not yet. It was difficult.",
+                            "I can help you if you want.",
+                            "That would be great, thanks!"
+                        ]
+                    },
+                    {
+                        prompt: "You're talking to a teacher about an assignment.",
+                        lines: [
+                            "Excuse me, when is the project due?",
+                            "It's due next Friday.",
+                            "Thank you!",
+                            "You're welcome. Let me know if you need help."
+                        ]
+                    }
+                ]
+            },
+            B1: {
+                "Daily Routine": [
+                    {
+                        prompt: "You're discussing your daily schedule with a colleague.",
+                        lines: [
+                            "I usually start work at 9 a.m.",
+                            "What do you do after work?",
+                            "I go to the gym three times a week.",
+                            "That's a good routine!",
+                            "Sometimes I cook dinner for my family.",
+                            "How do you manage your time so well?",
+                            "I really hate cooking." // extra line
+                        ],
+                        correct: [0, 1, 2, 4, 5, 3] // indices of correct lines
+                    },
+                    {
+                        prompt: "You're talking to a friend about their morning habits.",
+                        lines: [
+                            "I always drink coffee in the morning.",
+                            "Me too! It helps me wake up.",
+                            "Do you exercise in the morning?",
+                            "Sometimes, but not every day.",
+                            "I prefer to exercise in the evening.",
+                            "That makes sense.",
+                            "I never drink coffee because it's bad for you." // extra line
+                        ],
+                        correct: [0, 1, 2, 3, 4, 5]
+                    }
+                ],
+                "Travel": [
+                    {
+                        prompt: "You're asking a local for recommendations in a new city.",
+                        lines: [
+                            "What are the best places to visit here?",
+                            "The old town is very beautiful.",
+                            "Is it far from here?",
+                            "No, it's just a 10-minute walk.",
+                            "Thank you! I'll go there first.",
+                            "You should also try the local food.",
+                            "I don't like walking." // extra line
+                        ],
+                        correct: [0, 1, 2, 3, 5, 4]
+                    },
+                    {
+                        prompt: "You're checking out of a hotel.",
+                        lines: [
+                            "I'd like to check out, please.",
+                            "Sure, what room are you in?",
+                            "Room 305.",
+                            "Did you enjoy your stay?",
+                            "Yes, it was very comfortable.",
+                            "Here's your receipt.",
+                            "The room was too noisy." // extra line
+                        ],
+                        correct: [0, 1, 2, 3, 4, 5]
+                    }
+                ],
+                "Hobbies": [
+                    {
+                        prompt: "You're discussing hobbies with a new acquaintance.",
+                        lines: [
+                            "What hobbies do you have?",
+                            "I enjoy painting and gardening.",
+                            "How long have you been doing that?",
+                            "For about five years.",
+                            "That's impressive! Do you sell your paintings?",
+                            "Sometimes, at local markets.",
+                            "I think gardening is boring." // extra line
+                        ],
+                        correct: [0, 1, 2, 3, 4, 5]
+                    },
+                    {
+                        prompt: "You're talking about learning a musical instrument.",
+                        lines: [
+                            "I've been learning to play the guitar.",
+                            "That's cool! How long have you been playing?",
+                            "Only for a few months.",
+                            "Do you take lessons?",
+                            "Yes, I have a teacher once a week.",
+                            "It must be fun!",
+                            "I hate music." // extra line
+                        ],
+                        correct: [0, 1, 2, 3, 4, 5]
+                    }
+                ],
+                "Technology": [
+                    {
+                        prompt: "You're discussing smartphone usage with a friend.",
+                        lines: [
+                            "I spend too much time on my phone.",
+                            "Me too! It's hard to control.",
+                            "Do you use any apps to limit screen time?",
+                            "Yes, I use an app that blocks social media.",
+                            "That's a good idea. I should try it.",
+                            "It really helps me focus.",
+                            "Phones are useless." // extra line
+                        ],
+                        correct: [0, 1, 2, 3, 4, 5]
+                    },
+                    {
+                        prompt: "You're talking about online learning.",
+                        lines: [
+                            "I'm taking an online course now.",
+                            "What are you studying?",
+                            "Web development.",
+                            "Is it difficult?",
+                            "A bit, but the course is well-structured.",
+                            "That sounds interesting!",
+                            "I never use the internet." // extra line
+                        ],
+                        correct: [0, 1, 2, 3, 4, 5]
+                    }
+                ],
+                "School Life": [
+                    {
+                        prompt: "You're discussing group projects with a classmate.",
+                        lines: [
+                            "Our group project is going well.",
+                            "That's great! What's your topic?",
+                            "We're studying climate change.",
+                            "How many people are in your group?",
+                            "There are four of us.",
+                            "It's good to work in a team.",
+                            "I hate group work." // extra line
+                        ],
+                        correct: [0, 1, 2, 3, 4, 5]
+                    },
+                    {
+                        prompt: "You're talking about exam preparation.",
+                        lines: [
+                            "I have exams next week.",
+                            "Are you ready?",
+                            "Not really. I need to study more.",
+                            "Do you want to study together?",
+                            "Yes, that would be helpful.",
+                            "Let's meet at the library tomorrow.",
+                            "Exams are easy." // extra line
+                        ],
+                        correct: [0, 1, 2, 3, 4, 5]
+                    }
+                ]
+            },
+            B2: {
+                "Daily Routine": [
+                    {
+                        prompt: "You're discussing work-life balance with a colleague (mix of formal and informal).",
+                        lines: [
+                            "How do you manage to balance work and personal life?",
+                            "To be honest, it's quite challenging.",
+                            "I try to leave the office by 6 p.m. sharp.",
+                            "Could you tell me how you do it?",
+                            "Well, I make sure to switch off my work phone after hours.",
+                            "That sounds like a good strategy!",
+                            "Hey, do you ever work on weekends?",
+                            "Occasionally, but only when absolutely necessary."
+                        ],
+                        styles: ["formal", "informal", "informal", "formal", "informal", "informal", "informal", "formal"]
+                    },
+                    {
+                        prompt: "You're talking to a neighbor about their daily schedule (mix of formal and informal).",
+                        lines: [
+                            "I was wondering if you could share your morning routine?",
+                            "Sure! I usually wake up at 6 a.m.",
+                            "Do you exercise every day?",
+                            "Yeah, I go for a run before breakfast.",
+                            "That's impressive! How do you stay motivated?",
+                            "I guess I just enjoy the fresh air.",
+                            "Would you mind if I joined you sometime?",
+                            "Not at all! The more the merrier."
+                        ],
+                        styles: ["formal", "informal", "formal", "informal", "formal", "informal", "formal", "informal"]
+                    }
+                ],
+                "Travel": [
+                    {
+                        prompt: "You're asking a hotel receptionist for local recommendations (mix of formal and informal).",
+                        lines: [
+                            "Excuse me, could you recommend a good restaurant?",
+                            "Of course! There's an excellent Italian place nearby.",
+                            "Is it expensive?",
+                            "Yeah, it's a bit pricey but worth it.",
+                            "Would you happen to know if they accept reservations?",
+                            "I believe they do. You can call them.",
+                            "Thanks a lot!",
+                            "You're very welcome!"
+                        ],
+                        styles: ["formal", "formal", "informal", "informal", "formal", "formal", "informald", "formal"]
+                    },
+                    {
+                        prompt: "You're discussing travel plans with a friend (mix of formal and informal).",
+                        lines: [
+                            "I'm planning a trip to Spain next month.",
+                            "That sounds amazing! Where exactly are you going?",
+                            "I was considering Barcelona or Madrid.",
+                            "Have you decided yet?",
+                            "Not really. I'm still researching.",
+                            "You should check the weather forecast.",
+                            "Could you suggest any good travel websites?",
+                            "Sure! I'll send you some links."
+                        ],
+                        styles: ["informal", "informal", "informal", "informal", "informal", "informal", "formal", "informal"]
+                    }
+                ],
+                "Hobbies": [
+                    {
+                        prompt: "You're discussing photography as a hobby (mix of formal and informal).",
+                        lines: [
+                            "I've recently taken up photography.",
+                            "Oh really? What kind of photography do you do?",
+                            "Mostly landscapes and street photography.",
+                            "That's fascinating! Do you use a professional camera?",
+                            "Yeah, I invested in a good DSLR.",
+                            "Would you be interested in joining our photography club?",
+                            "I'd love to! When do you meet?",
+                            "We meet every Thursday evening."
+                        ],
+                        styles: ["informal", "informal", "informal", "informal", "informal", "formal", "informal", "informal"]
+                    },
+                    {
+                        prompt: "You're talking about cooking with a friend (mix of formal and informal).",
+                        lines: [
+                            "I've been trying to improve my cooking skills.",
+                            "How's it going?",
+                            "Pretty well! I made a curry last night.",
+                            "Did it turn out okay?",
+                            "Yeah, my friends said it was delicious!",
+                            "Would you mind sharing the recipe?",
+                            "Of course! I'll email it to you.",
+                            "That would be wonderful, thank you!"
+                        ],
+                        styles: ["informal", "informal", "informal", "informal", "informal", "formal", "informal", "formal"]
+                    }
+                ],
+                "Technology": [
+                    {
+                        prompt: "You're discussing smartphone security (mix of formal and informal).",
+                        lines: [
+                            "I'm concerned about my phone's security.",
+                            "Why's that?",
+                            "I read about a new malware attack.",
+                            "Have you installed any security software?",
+                            "Not yet. Do you have any recommendations?",
+                            "Yeah, I use a great antivirus app.",
+                            "Would you be able to recommend a reliable one?",
+                            "Certainly! I'd be happy to help."
+                        ],
+                        styles: ["informal", "informal", "informal", "formal", "informal", "informal", "formal", "formal"]
+                    },
+                    {
+                        prompt: "You're talking about social media usage (mix of formal and informal).",
+                        lines: [
+                            "I've decided to reduce my social media time.",
+                            "That's a good idea. How are you doing it?",
+                            "I've set a daily limit on my phone.",
+                            "Does it work?",
+                            "Yeah, it's helping a lot.",
+                            "Would you consider it effective?",
+                            "Absolutely! I feel less stressed now.",
+                            "I'm glad to hear that."
+                        ],
+                        styles: ["informal", "informal", "informal", "informal", "informal", "formal", "informal", "formal"]
+                    }
+                ],
+                "School Life": [
+                    {
+                        prompt: "You're discussing academic pressure with a classmate (mix of formal and informal).",
+                        lines: [
+                            "I'm feeling really stressed about exams.",
+                            "Same here! There's so much to study.",
+                            "Do you have a study plan?",
+                            "Yeah, I'm studying two subjects each day.",
+                            "That sounds organized.",
+                            "Would you be interested in forming a study group?",
+                            "I'd love to! When would you meet?",
+                            "How about this Saturday at the library?"
+                        ],
+                        styles: ["informal", "informal", "formal", "informal", "informal", "formal", "informal", "informal"]
+                    },
+                    {
+                        prompt: "You're talking to a professor about a research project (mix of formal and informal).",
+                        lines: [
+                            "I was wondering if I could discuss my research topic with you?",
+                            "Of course! What would you like to talk about?",
+                            "I'm interested in renewable energy solutions.",
+                            "That's an excellent area of study.",
+                            "Do you have any suggestions for resources?",
+                            "Yeah, I can recommend some recent journals.",
+                            "Would it be possible to get your feedback on my proposal?",
+                            "Certainly! Please send it to me by Friday."
+                        ],
+                        styles: ["formal", "formal", "informal", "formal", "formal", "informal", "formal", "formal"]
+                    }
+                ]
+            }
+        };
+
+        // DOM elements
+        const levelSelect = document.getElementById('levelSelect');
+        const topicSelect = document.getElementById('topicSelect');
+        const startBtn = document.getElementById('startBtn');
+        const promptEl = document.getElementById('prompt');
+        const cardsContainer = document.getElementById('cardsContainer');
+        const cardsEl = document.getElementById('cards');
+        const dropZone = document.getElementById('dropZone');
+        const checkBtn = document.getElementById('checkBtn');
+        const newBtn = document.getElementById('newBtn');
+        const feedbackEl = document.getElementById('feedback');
+
+        // Current challenge state
+        let currentChallenge = null;
+        let correctOrder = [];
+
+        // Initialize drag and drop
+        let draggedCard = null;
+
+        // Event listeners for drag and drop
+        document.addEventListener('dragstart', (e) => {
+            if (e.target.classList.contains('card') || e.target.classList.contains('drop-card')) {
+                draggedCard = e.target;
+                e.target.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+            }
+        });
+
+        document.addEventListener('dragend', (e) => {
+            if (e.target.classList.contains('card') || e.target.classList.contains('drop-card')) {
+                e.target.classList.remove('dragging');
+                draggedCard = null;
+            }
+        });
+
+        document.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        });
+
+        document.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (draggedCard && (e.target === dropZone || dropZone.contains(e.target))) {
+                // If dropping a card from the jumbled list
+                if (draggedCard.classList.contains('card')) {
+                    // Clone the card to the drop zone
+                    const newCard = draggedCard.cloneNode(true);
+                    newCard.classList.remove('card');
+                    newCard.classList.add('drop-card');
+                    dropZone.appendChild(newCard);
+                    dropZone.classList.remove('empty');
+                } 
+                // If reordering within drop zone
+                else if (draggedCard.classList.contains('drop-card')) {
+                    const afterElement = getDragAfterElement(dropZone, e.clientY);
+                    if (afterElement) {
+                        dropZone.insertBefore(draggedCard, afterElement);
+                    } else {
+                        dropZone.appendChild(draggedCard);
+                    }
+                }
+            }
+        });
+
+        function getDragAfterElement(container, y) {
+            const draggableElements = [...container.querySelectorAll('.drop-card:not(.dragging)')];
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = y - box.top - box.height / 2;
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        // Start challenge
+        startBtn.addEventListener('click', () => {
+            const level = levelSelect.value;
+            const topic = topicSelect.value;
+            
+            // Get available dialogues for this level and topic
+            const availableDialogues = dialogues[level][topic];
+            // Pick a random one
+            currentChallenge = availableDialogues[Math.floor(Math.random() * availableDialogues.length)];
+            
+            // Display prompt
+            promptEl.textContent = currentChallenge.prompt;
+            promptEl.style.display = 'block';
+            
+            // Prepare cards
+            cardsEl.innerHTML = '';
+            let linesToDisplay = [];
+            
+            if (level === 'A2') {
+                linesToDisplay = [...currentChallenge.lines];
+                correctOrder = [...currentChallenge.lines];
+            } else if (level === 'B1') {
+                linesToDisplay = [...currentChallenge.lines];
+                // For B1, we need to know which lines are correct
+                correctOrder = currentChallenge.correct.map(idx => currentChallenge.lines[idx]);
+            } else if (level === 'B2') {
+                linesToDisplay = [...currentChallenge.lines];
+                correctOrder = [...currentChallenge.lines];
+            }
+            
+            // Shuffle the lines
+            const shuffledLines = shuffleArray([...linesToDisplay]);
+            
+            // Create cards
+            shuffledLines.forEach(line => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.draggable = true;
+                card.textContent = line;
+                cardsEl.appendChild(card);
+            });
+            
+            // Set level class for styling
+            document.body.className = `level-${level.toLowerCase()}`;
+            
+            // Show cards and drop zone
+            cardsContainer.style.display = 'block';
+            dropZone.style.display = 'flex';
+            dropZone.innerHTML = '';
+            dropZone.classList.add('empty');
+            
+            // Show check button
+            checkBtn.style.display = 'inline-block';
+            newBtn.style.display = 'none';
+            feedbackEl.textContent = '';
+        });
+
+        // Check answer
+        checkBtn.addEventListener('click', () => {
+            // Get the current order in drop zone
+            const dropCards = dropZone.querySelectorAll('.drop-card');
+            const userOrder = Array.from(dropCards).map(card => card.textContent);
+            
+            // For B1, we need to filter out the extra line
+            let userOrderFiltered = userOrder;
+            if (levelSelect.value === 'B1') {
+                // Only keep lines that are in the correct answer
+                userOrderFiltered = userOrder.filter(line => correctOrder.includes(line));
+            }
+            
+            // Check if correct
+            const isCorrect = arraysEqual(userOrderFiltered, correctOrder);
+            
+            if (isCorrect) {
+                feedbackEl.textContent = 'Great job!';
+                feedbackEl.className = 'feedback correct';
+            } else {
+                feedbackEl.textContent = 'Try again!';
+                feedbackEl.className = 'feedback incorrect';
+            }
+            
+            // Show new dialogue button
+            newBtn.style.display = 'inline-block';
+        });
+
+        // New dialogue
+        newBtn.addEventListener('click', () => {
+            // Reset everything
+            promptEl.style.display = 'none';
+            cardsContainer.style.display = 'none';
+            dropZone.style.display = 'none';
+            checkBtn.style.display = 'none';
+            newBtn.style.display = 'none';
+            feedbackEl.textContent = '';
+            dropZone.innerHTML = '';
+        });
+
+        // Helper functions
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function arraysEqual(a, b) {
+            if (a.length !== b.length) return false;
+            for (let i = 0; i < a.length; i++) {
+                if (a[i] !== b[i]) return false;
+            }
+            return true;
+        }
+    </script>
+
+<script>document.querySelector("#closeButton").onclick = function() {<br>    document.querySelector(".main").style.display = "none";<br>  };<br>  document.querySelector(".main").style.transition = "all 0.3s ease";<br>  document.querySelector(".main").onmouseover = function() {<br>    this.style.backgroundColor = '#004d00';<br>    this.style.transform = 'translate(-50%, -50%) scale(1.05)';<br>  };<br>  document.querySelector(".main").onmouseout = function() {<br>    this.style.backgroundColor = '#008000';<br>    this.style.transform = 'translate(-50%, -50%) scale(1)';<br>  };</script></body></html>
